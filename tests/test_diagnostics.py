@@ -194,8 +194,8 @@ class BackendTimeoutError(BackendUnavailableError):
 class MissingDependencyPayer(RecordingPayer):
     def check_ready(self) -> None:
         raise BackendUnavailableError(
-            "Reinstall the same paygate-client distribution with the Breez extra "
-            "enabled (add [breez] to the original install requirement)."
+            "The Breez SDK is not installed, and the Python client no longer "
+            "offers it. Use the Rust paygate client for Breez payments."
         )
 
 
@@ -224,7 +224,7 @@ def test_backend_doctor_fails_when_backend_dependency_is_missing(tmp_path) -> No
 
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "PAYER_BACKEND_DEPENDENCY_MISSING"
-    assert "same paygate-client distribution" in envelope["error"]["message"]
+    assert "Use the Rust paygate client" in envelope["error"]["message"]
     rendered = json.dumps(envelope)
     assert "api-secret" not in rendered
     assert "wallet mnemonic" not in rendered
@@ -237,8 +237,8 @@ def test_breez_backend_doctor_missing_sdk_is_nonzero_and_redacts_secrets(
 
     def missing_sdk(self: BreezPayer) -> object:
         raise BreezDependencyError(
-            "Reinstall the same paygate-client distribution with the Breez extra "
-            "enabled (add [breez] to the original install requirement)."
+            "The Breez SDK is not installed, and the Python client no longer "
+            "offers it. Use the Rust paygate client for Breez payments."
         )
 
     monkeypatch.setattr(BreezPayer, "_load_sdk", missing_sdk)
@@ -252,7 +252,7 @@ def test_breez_backend_doctor_missing_sdk_is_nonzero_and_redacts_secrets(
 
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "PAYER_BACKEND_DEPENDENCY_MISSING"
-    assert "same paygate-client distribution" in envelope["error"]["message"]
+    assert "Use the Rust paygate client" in envelope["error"]["message"]
     rendered = json.dumps(envelope)
     assert "sentinel-api-secret" not in rendered
     assert "sentinel wallet mnemonic" not in rendered

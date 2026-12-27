@@ -8,15 +8,18 @@ not install this Python package.
 
 ## Install
 
-For Python compatibility testing only, install the package and optional Breez
-SDK Spark dependency:
+For Python compatibility testing only, install the package:
 
 ```bash
-pipx install "paygate-client[breez]"
+pipx install paygate-client
 ```
 
 This command installs the legacy Python console entry point. It does not
 install or update the Rust binary.
+
+The Python package no longer offers a `breez` extra, because the Breez SDK
+versions it supported are no longer available from PyPI. Use the Rust client
+for Breez payments.
 
 ## Legacy compatibility
 

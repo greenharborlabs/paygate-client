@@ -221,7 +221,7 @@ def test_project_version_is_dynamically_read_from_package() -> None:
     assert __version__ == "0.1.0"
 
 
-def test_project_declares_release_metadata_and_breez_compatibility() -> None:
+def test_project_declares_release_metadata_without_breez_extra() -> None:
     pyproject = _pyproject()
     project = pyproject["project"]
 
@@ -246,18 +246,15 @@ def test_project_declares_release_metadata_and_breez_compatibility() -> None:
         "Issues": "https://github.com/greenharborlabs/paygate-client/issues",
         "Documentation": "https://github.com/greenharborlabs/paygate-client/tree/main/docs",
     }
-    assert "breez" in project["optional-dependencies"]
-    assert all(
-        ";" not in requirement
-        for requirement in project["optional-dependencies"]["breez"]
-    )
+    assert "breez" not in project["optional-dependencies"]
     assert "Programming Language :: Python :: 3.14" in project["classifiers"]
 
 
 def test_pypi_readme_separates_legacy_python_from_rust_installation() -> None:
     readme = Path("PYPI_README.md").read_text()
 
-    assert 'pipx install "paygate-client[breez]"' in readme
+    assert "pipx install paygate-client" in readme
+    assert "paygate-client[breez]" not in readme
     assert "https://github.com/greenharborlabs/paygate-client" in readme
     assert "https://github.com/greenharborlabs/paygate-client/tree/main/docs" in readme
     assert "Legacy Python Paygate Client" in readme
@@ -297,7 +294,7 @@ def test_clean_git_archive_builds_artifacts_with_exact_metadata(
             "Issues, https://github.com/greenharborlabs/paygate-client/issues",
             "Documentation, https://github.com/greenharborlabs/paygate-client/tree/main/docs",
         ]
-        assert "breez" in metadata.get_all("Provides-Extra")
+        assert "breez" not in metadata.get_all("Provides-Extra")
         assert "Programming Language :: Python :: 3.14" in metadata.get_all(
             "Classifier"
         )

@@ -193,7 +193,8 @@ async def run() -> dict[str, Any]:
         import breez_sdk_spark as breez
     except ImportError as exc:
         raise RuntimeError(
-            "Install Breez support first: python -m pip install '.[breez]'"
+            "breez_sdk_spark is not installed. This script was written for "
+            "breez-sdk-spark 0.17.x, which PyPI no longer offers."
         ) from exc
 
     api_key = require_env("BREEZ_API_KEY")

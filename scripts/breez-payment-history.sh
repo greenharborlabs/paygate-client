@@ -17,8 +17,9 @@ if ! "$PYTHON" -m pip --version >/dev/null 2>&1; then
 fi
 
 if ! "$PYTHON" -c "import breez_sdk_spark" >/dev/null 2>&1; then
-  echo "Installing Breez support into $VENV_DIR"
-  "$PYTHON" -m pip install ".[breez]"
+  echo "breez_sdk_spark is not installed in $VENV_DIR." >&2
+  echo "This script was written for breez-sdk-spark 0.17.x, which PyPI no longer offers." >&2
+  exit 1
 fi
 
 if [[ -z "${BREEZ_STORAGE_DIR:-}" ]]; then

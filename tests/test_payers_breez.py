@@ -161,8 +161,8 @@ def test_breez_missing_sdk_is_reported_before_resolving_wallet_secrets(
 
     def missing_sdk(self: BreezPayer) -> object:
         raise BreezDependencyError(
-            "Reinstall the same paygate-client distribution with the Breez extra "
-            "enabled (add [breez] to the original install requirement)."
+            "The Breez SDK is not installed, and the Python client no longer "
+            "offers it. Use the Rust paygate client for Breez payments."
         )
 
     def resolve_api_key(self: BreezConfig, env: object = None) -> str:
@@ -177,7 +177,7 @@ def test_breez_missing_sdk_is_reported_before_resolving_wallet_secrets(
     monkeypatch.setattr(BreezConfig, "resolve_api_key", resolve_api_key)
     monkeypatch.setattr(BreezConfig, "resolve_mnemonic", resolve_mnemonic)
 
-    with pytest.raises(BreezDependencyError, match="same paygate-client distribution"):
+    with pytest.raises(BreezDependencyError, match="Use the Rust paygate client"):
         BreezPayer(_config(), env=_env())
 
     assert resolved == []
