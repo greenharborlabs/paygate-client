@@ -175,7 +175,7 @@ where
             let cached_request = with_authorization(&request, &credential.authorization);
             let response = match transport.send(&cached_request).await {
                 Ok(value) => value,
-                Err(error) => return http_failure(false, "cached", error),
+                Err(error) => return http_failure(error),
             };
             if response.status.is_success() {
                 let serialized = crate::http::serialize_response(&response).ok();
@@ -223,12 +223,12 @@ where
 
     let initial = match transport.send(&request).await {
         Ok(value) => value,
-        Err(error) => return http_failure(false, "initial", error),
+        Err(error) => return http_failure(error),
     };
     if initial.status != reqwest::StatusCode::PAYMENT_REQUIRED {
         return match crate::http::serialize_response(&initial) {
             Ok(response) => json!({"ok":true,"paid":false,"response":response}),
-            Err(error) => http_failure(false, "initial", error),
+            Err(error) => http_failure(error),
         };
     }
     let preference = if config.protocol.preferred == "L402" {
@@ -441,12 +441,8 @@ where
     let retry = match transport.send(&retry_request).await {
         Ok(value) => value,
         Err(error) => {
-            return merge_paid_error(
-                payment,
-                state_error,
-                http_failure(true, "retry", error),
-                None,
-            );
+            let (code, message) = state_error.unwrap_or_else(|| http_error_details(error));
+            return paid_failure(code, message, None, &payment, &challenge, config);
         }
     };
     let response = crate::http::serialize_response(&retry).ok();
@@ -497,18 +493,6 @@ where
         None => {
             json!({"ok":true,"paid":true,"protocol":protocol_name(&challenge),"payerBackend":config.payer.backend,"amountSats":prepared.approval.challenge().amount_sats(),"feeSats":payment.fee_sats,"paymentHash":payment.payment_hash,"response":response})
         }
-    }
-}
-
-fn merge_paid_error(
-    _payment: crate::orchestrator::PaymentTransactionResult,
-    state: Option<(&'static str, &'static str)>,
-    fallback: Value,
-    response: Option<Value>,
-) -> Value {
-    match state {
-        Some((code, message)) => failure(true, code, message, response),
-        None => fallback,
     }
 }
 
@@ -663,16 +647,18 @@ fn failure(paid: bool, code: &str, message: &str, response: Option<Value>) -> Va
     }
     value
 }
-fn http_failure(paid: bool, phase: &str, error: HttpError) -> Value {
-    let (code, message) = match error {
+fn http_error_details(error: HttpError) -> (&'static str, &'static str) {
+    match error {
         HttpError::Timeout => ("network_timeout", "target request timed out"),
         HttpError::ResponseTooLarge => ("response_too_large", "target response is too large"),
         HttpError::Redirect => ("redirect_rejected", "target redirect was not followed"),
         HttpError::InvalidRequest => ("invalid_request", "request input is invalid"),
         HttpError::Transport => ("network_failure", "target request failed"),
-    };
-    let _ = phase;
-    failure(paid, code, message, None)
+    }
+}
+fn http_failure(error: HttpError) -> Value {
+    let (code, message) = http_error_details(error);
+    failure(false, code, message, None)
 }
 
 fn emit_trace(options: &RequestOptions, event: &str, fields: Value) {
