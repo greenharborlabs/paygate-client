@@ -342,7 +342,7 @@ async fn payment_success_persists_then_commits_and_retries_once_with_verified_au
             no_pay: false,
             refresh_credential: false,
             no_cache: false,
-            cache_policy: "single-use".into(),
+            cache_policy: "challenge-defined".into(),
             namespace: "default".into(),
             verbose: false,
             trace_json: false,
@@ -363,7 +363,7 @@ async fn payment_success_persists_then_commits_and_retries_once_with_verified_au
 }
 
 #[tokio::test]
-async fn newly_paid_single_use_credential_stays_consumed_after_ambiguous_retry() {
+async fn newly_paid_single_use_credential_is_not_reused_after_ambiguous_retry() {
     let (invoice, hash, preimage) = matching_invoice();
     let (request, challenge) = request_and_402(&invoice, &hash);
     let transport = ScriptTransport {
@@ -406,7 +406,7 @@ async fn newly_paid_single_use_credential_stays_consumed_after_ambiguous_retry()
     assert_eq!(first["feeSats"], 1);
     assert_eq!(first["protocol"], "Payment");
     assert_eq!(first["payerBackend"], "breez");
-    assert_eq!(cache.values.lock().unwrap()[0].use_count, 1);
+    assert!(cache.values.lock().unwrap().is_empty());
     assert_eq!(transport.auth.lock().unwrap().len(), 2);
 
     let after_restart = ScriptTransport {
@@ -486,6 +486,57 @@ async fn enabled_l402_selection_uses_verified_token_preimage_format_once() {
 }
 
 #[tokio::test]
+async fn one_use_policies_complete_the_paid_request_without_saving_a_credential() {
+    for policy in ["single-use", "max-requests"] {
+        let (invoice, hash, preimage) = matching_invoice();
+        let (request, challenge) = request_and_402(&invoice, &hash);
+        let transport = ScriptTransport {
+            responses: Mutex::new(VecDeque::from([Ok(challenge), Ok(ok_response())])),
+            auth: Mutex::new(vec![]),
+        };
+        // Any attempt to save would fail and withhold the paid retry.
+        let cache = MemoryCache {
+            fail_put: true,
+            ..Default::default()
+        };
+        let ledger = DailySpendLedger::new(temp_path(policy));
+        let raw = paygate::payers::RawPaymentResult {
+            amount_sats: invoice.amount_sats(),
+            fee_sats: 1,
+            payment_hash: Some(hash.clone()),
+            preimage_hex: Some(preimage),
+        };
+        let output = execute_with::<ConfirmedPayer, _, _, _>(
+            request,
+            &config(),
+            &ledger,
+            &transport,
+            &cache,
+            &RequestOptions {
+                no_pay: false,
+                refresh_credential: false,
+                no_cache: false,
+                cache_policy: policy.into(),
+                namespace: "default".into(),
+                verbose: false,
+                trace_json: false,
+            },
+            RealPayerFactory::new(true, move |_| {
+                Ok(ConfirmedPayer {
+                    raw,
+                    pays: Arc::new(AtomicUsize::new(0)),
+                })
+            }),
+        )
+        .await;
+        assert_eq!(output["ok"], true, "{policy}: {output}");
+        assert_eq!(output["paymentHash"], hash, "{policy}: {output}");
+        assert_eq!(transport.auth.lock().unwrap().len(), 2);
+        assert_eq!(ledger.spent_today().unwrap(), invoice.amount_sats());
+    }
+}
+
+#[tokio::test]
 async fn cache_put_failure_withholds_authorization_and_retains_restart_guard() {
     let (invoice, hash, preimage) = matching_invoice();
     let (request, challenge) = request_and_402(&invoice, &hash);
@@ -516,7 +567,7 @@ async fn cache_put_failure_withholds_authorization_and_retains_restart_guard() {
             no_pay: false,
             refresh_credential: false,
             no_cache: false,
-            cache_policy: "single-use".into(),
+            cache_policy: "challenge-defined".into(),
             namespace: "default".into(),
             verbose: false,
             trace_json: false,

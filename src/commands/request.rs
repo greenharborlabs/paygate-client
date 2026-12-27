@@ -389,9 +389,8 @@ where
             now,
         )
         .map(|mut credential| {
-            // The authenticated retry must never leave the process before its
-            // one use is durable. Transport ambiguity therefore leaves this
-            // credential consumed across restarts.
+            // Record the authenticated retry's use before it leaves the
+            // process, so an ambiguous transport outcome is still counted.
             credential.use_count = 1;
             credential
         })
@@ -538,16 +537,18 @@ fn cache_record(
     policy: &str,
     now: i64,
 ) -> Option<CachedCredential> {
+    // The paid retry consumes the only use, so a saved record could never be
+    // claimed and a failed save would needlessly withhold the paid request.
+    if matches!(
+        policy.to_ascii_lowercase().as_str(),
+        "single-use" | "max-requests"
+    ) {
+        return None;
+    }
     let expires = match challenge {
         ParsedChallenge::Payment(value) => value.expires,
         ParsedChallenge::L402(_) => None,
-    };
-    let max_uses = match policy.to_ascii_lowercase().as_str() {
-        "single-use" | "max-requests" => Some(1),
-        "challenge-defined" | "until-expiry" if expires.is_none() => return None,
-        _ if expires.is_none() => return None,
-        _ => None,
-    };
+    }?;
     let challenge_id = match challenge {
         ParsedChallenge::Payment(value) => value.auth_params.get("id").cloned(),
         _ => None,
@@ -557,8 +558,8 @@ fn cache_record(
         scope,
         authorization,
         created_at: now,
-        expires_at: expires,
-        max_uses,
+        expires_at: Some(expires),
+        max_uses: None,
         use_count: 0,
         last_success_at: None,
         last_rejected_at: None,

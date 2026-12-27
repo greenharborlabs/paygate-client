@@ -209,6 +209,10 @@ matching cached credential. A successful cache reuse reports `paid: false` and
 `credentialCache.hit: true`. Single-use credentials are durably consumed
 before their bearer value is returned, preventing concurrent reuse.
 
+With `--cache-policy single-use` or `max-requests`, a newly paid credential is
+used for that request and never saved, so it does not appear in
+`paygate credentials list`. Its payment hash is in the request output.
+
 Credential metadata uses owner-only files. Authorization values use the OS
 keyring when available and otherwise fall back to the owner-only state file.
 
