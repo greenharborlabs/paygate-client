@@ -352,10 +352,6 @@ invoice payment hash. Treat the result as unsafe and do not reuse it.
 store, update, or evict a credential. Authorization is withheld when durable
 state cannot be guaranteed.
 
-Exit code `75` with a maintenance-mode message means an installation or
-finalization recovery journal is active. Do not delete the journal. Resume the
-exact recorded recovery operation.
-
 ## Development
 
 Install Rust, `protoc`, and the Python tools used to test the maintenance
@@ -383,8 +379,8 @@ for platform prerequisites and focused checks.
 - [Historical plans](plans/README.md)
 - [Historical reports](reports/README.md)
 
-The migration-era runbooks are retained for audit and recovery context. Do not
-use them for a fresh installation.
+The migration-era runbooks are retained as a historical record. Do not use them
+for a fresh installation.
 
 ## License
 
