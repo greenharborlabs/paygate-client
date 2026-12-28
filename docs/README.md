@@ -7,13 +7,13 @@ usage.
 ## Current documentation
 
 - [Developer setup](dev-setup.md): Rust 1.88.0, `protoc`, Cargo checks, and the
-  retained Python compatibility test environment.
+  Python tools used to test the maintenance scripts.
 - [Payer backend compatibility](payer-backend-compatibility.md): which payer
   backends are wired into the Rust CLI and which fail closed.
 - [Native platform qualification](platform-qualification.md): qualification
   target matrix and release-artifact evidence requirements.
 - [Release status and procedures](releasing.md): current Rust distribution
-  status and the separate legacy Python package workflow.
+  status.
 - [Phoenixd status](phoenixd-spike.md): why Phoenixd is intentionally
   unsupported in the current Rust release.
 

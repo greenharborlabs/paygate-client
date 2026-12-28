@@ -6,27 +6,24 @@ on:
     branches:
       - main
 
-# Release credentials are deliberately not available to CI.
 permissions:
   contents: read
 
 jobs:
-  quality:
-    name: Python ${{ matrix.python-version }} tests and quality gates
+  tooling:
+    name: Script tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
-    env:
-      PROTOC: ${{ github.workspace }}/scripts/protoc-ci-wrapper.sh
-      PROTOC_INCLUDE: /usr/include
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.10", "3.14"]
 
     steps:
       - name: Check out repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -34,46 +31,23 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install package and dev tools
-        env:
-          # pip runs `rustc --version` and kills it after 0.5s. With the pinned
-          # toolchain missing, rustup would start installing it and be cut off,
-          # leaving a partial toolchain that breaks the Rust install step below.
-          RUSTUP_AUTO_INSTALL: "0"
-        run: python -m pip install --upgrade pip && python -m pip install ".[dev]"
+      - name: Install dev tools
+        run: python -m pip install --upgrade pip && python -m pip install --group dev
 
-      - name: Install Rust 1.88.0
-        run: rustup toolchain install 1.88.0 --profile minimal
-
-      - name: Install protobuf compiler
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends protobuf-compiler libprotobuf-dev
-          protoc --version
-          test -f "$PROTOC_INCLUDE/google/protobuf/timestamp.proto"
-
-      - name: Prime locked Rust dependency cache
-        run: cargo +1.88.0 fetch --locked
-
-      - name: Run unit and CLI tests
-        run: poe test
+      - name: Run script tests
+        run: python -m pytest
 
       - name: Run lint
-        run: poe lint
+        run: ruff check .
 
       - name: Run format check
-        run: poe format-check
-
-      - name: Run type check
-        run: poe typecheck
+        run: ruff format --check .
 
   rust:
     name: Rust tests and quality gates
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      PAYGATE_QUALIFICATION_PYTHON: python3
       PROTOC: ${{ github.workspace }}/scripts/protoc-ci-wrapper.sh
       PROTOC_INCLUDE: /usr/include
 
@@ -116,9 +90,16 @@ jobs:
             cargo +1.88.0 test --locked --no-fail-fast --features breez-qualification
           '
 
+      - name: Check the release build leaves out the payment canary
+        run: |
+          set -euo pipefail
+          cargo +1.88.0 build --locked --release
+          test -x target/release/paygate
+          test ! -e target/release/payment_canary
+
   required-check:
     name: Tests and quality gates
-    needs: [quality, rust]
+    needs: [tooling, rust]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions:
@@ -129,6 +110,6 @@ jobs:
       # treats a skipped required check as passing.
       - name: Confirm all CI jobs passed
         env:
-          QUALITY_RESULT: ${{ needs.quality.result }}
+          TOOLING_RESULT: ${{ needs.tooling.result }}
           RUST_RESULT: ${{ needs.rust.result }}
-        run: test "$QUALITY_RESULT" = success && test "$RUST_RESULT" = success
+        run: test "$TOOLING_RESULT" = success && test "$RUST_RESULT" = success
