@@ -1,1 +1,284 @@
-{"schema_version":1,"cargo_lock_sha256":"7b2ad9a142deee49aa85debb0a1ac0beee9c0a3ca30419a926c0a5f6a89e9fa5","advisories":[],"exemptions":[]}
+{
+  "schema_version": 1,
+  "cargo_lock_sha256": "ae418fac4ef9f92d61eecd1553c6a646065d375a1eb65eed6574f6c7a3ef7a31",
+  "advisories": [
+    {
+      "id": "RUSTSEC-2023-0089",
+      "package": "atomic-polyfill",
+      "affected_versions": [
+        "1.0.3"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0543",
+      "package": "chrono",
+      "affected_versions": [
+        "0.4.45"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0387",
+      "package": "crypto-bigint",
+      "affected_versions": [
+        "0.5.5"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0620",
+      "package": "curve25519-dalek",
+      "affected_versions": [
+        "4.1.3"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2024-0388",
+      "package": "derivative",
+      "affected_versions": [
+        "2.2.0"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0706",
+      "package": "git2",
+      "affected_versions": [
+        "0.21.0"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0574",
+      "package": "heapless",
+      "affected_versions": [
+        "0.7.17"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0575",
+      "package": "heapless",
+      "affected_versions": [
+        "0.7.17"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0576",
+      "package": "heapless",
+      "affected_versions": [
+        "0.7.17"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0577",
+      "package": "heapless",
+      "affected_versions": [
+        "0.7.17"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0578",
+      "package": "heapless",
+      "affected_versions": [
+        "0.7.17"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0579",
+      "package": "heapless",
+      "affected_versions": [
+        "0.7.17"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0580",
+      "package": "heapless",
+      "affected_versions": [
+        "0.7.17"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0581",
+      "package": "heapless",
+      "affected_versions": [
+        "0.7.17"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0582",
+      "package": "heapless",
+      "affected_versions": [
+        "0.7.17"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0459",
+      "package": "libsqlite3-sys",
+      "affected_versions": [
+        "0.30.1"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2024-0436",
+      "package": "paste",
+      "affected_versions": [
+        "1.0.15"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0220",
+      "package": "ruint",
+      "affected_versions": [
+        "1.17.2"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2025-0134",
+      "package": "rustls-pemfile",
+      "affected_versions": [
+        "2.2.0"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0386",
+      "package": "tokio",
+      "affected_versions": [
+        "1.45.1"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0371",
+      "package": "zbus_names",
+      "affected_versions": [
+        "4.3.4"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0370",
+      "package": "zvariant",
+      "affected_versions": [
+        "5.15.1"
+      ]
+    },
+    {
+      "id": "RUSTSEC-2026-0372",
+      "package": "zvariant_derive",
+      "affected_versions": [
+        "5.15.1"
+      ]
+    }
+  ],
+  "exemptions": [
+    {
+      "id": "RUSTSEC-2023-0089",
+      "rationale": "Unmaintained notice, not a known vulnerability. Brought in by a dependency; no maintained drop-in release.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0543",
+      "rationale": "Unmaintained notice, not a known vulnerability. Used directly by paygate and by dependencies; replacing it is separate work.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0387",
+      "rationale": "Timing side channel. The fix needs crypto-bigint 0.7, which the Breez SDK's elliptic-curve 0.13 stack cannot use. Accepted until Breez updates.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0620",
+      "rationale": "Only the AVX-512 backend is affected, and in 4.1.3 that needs a nightly compiler. This project builds with stable 1.88.0.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2024-0388",
+      "rationale": "Unmaintained notice, not a known vulnerability. Brought in by a dependency; no maintained drop-in release.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0706",
+      "rationale": "Used only while compiling the Breez SDK (through the built crate), not in the paygate binary.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0574",
+      "rationale": "Brought in through postcard. The fix needs heapless 0.9, which postcard 1.1.3 cannot use. Not confirmed unreachable; accepted until upstream updates.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0575",
+      "rationale": "Brought in through postcard. The fix needs heapless 0.9, which postcard 1.1.3 cannot use. Not confirmed unreachable; accepted until upstream updates.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0576",
+      "rationale": "Brought in through postcard. The fix needs heapless 0.9, which postcard 1.1.3 cannot use. Not confirmed unreachable; accepted until upstream updates.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0577",
+      "rationale": "Brought in through postcard. The fix needs heapless 0.9, which postcard 1.1.3 cannot use. Not confirmed unreachable; accepted until upstream updates.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0578",
+      "rationale": "Brought in through postcard. The fix needs heapless 0.9, which postcard 1.1.3 cannot use. Not confirmed unreachable; accepted until upstream updates.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0579",
+      "rationale": "Brought in through postcard. The fix needs heapless 0.9, which postcard 1.1.3 cannot use. Not confirmed unreachable; accepted until upstream updates.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0580",
+      "rationale": "Brought in through postcard. The fix needs heapless 0.9, which postcard 1.1.3 cannot use. Not confirmed unreachable; accepted until upstream updates.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0581",
+      "rationale": "Brought in through postcard. The fix needs heapless 0.9, which postcard 1.1.3 cannot use. Not confirmed unreachable; accepted until upstream updates.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0582",
+      "rationale": "Brought in through postcard. The fix needs heapless 0.9, which postcard 1.1.3 cannot use. Not confirmed unreachable; accepted until upstream updates.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0459",
+      "rationale": "Needs an attacker who can write the wallet database directory. The fix needs a rusqlite release the Breez SDK does not support.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2024-0436",
+      "rationale": "Unmaintained notice, not a known vulnerability. Brought in by a dependency; no maintained drop-in release.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0220",
+      "rationale": "Wrong overflow flags on large integer shifts, in Ethereum code used by the Breez SDK. The fix needs Rust 1.90; this project is pinned to 1.88.0.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2025-0134",
+      "rationale": "Unmaintained notice, not a known vulnerability. Brought in by a dependency; no maintained drop-in release.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0386",
+      "rationale": "Only AsyncFd is affected. No built crate other than tokio itself uses it.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0371",
+      "rationale": "Unmaintained notice, not a known vulnerability. Brought in by a dependency; no maintained drop-in release.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0370",
+      "rationale": "Unmaintained notice, not a known vulnerability. Brought in by a dependency; no maintained drop-in release.",
+      "expires_on": "2027-03-28"
+    },
+    {
+      "id": "RUSTSEC-2026-0372",
+      "rationale": "Unmaintained notice, not a known vulnerability. Brought in by a dependency; no maintained drop-in release.",
+      "expires_on": "2027-03-28"
+    }
+  ]
+}
