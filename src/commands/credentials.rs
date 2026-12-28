@@ -32,14 +32,14 @@ pub async fn run(command: CredentialsCommand) -> CommandResult {
     match command {
         CredentialsCommand::List { .. } => {
             let credentials = cache
-                .list()
+                .list_metadata()
                 .map_err(|_| ("state_unavailable", "credential state is unavailable"))?;
             Ok(
                 json!({"ok": true, "credentials": credentials.into_iter().map(redacted_credential).collect::<Vec<_>>() }),
             )
         }
         CredentialsCommand::Show { credential_id, .. } => cache
-            .list()
+            .list_metadata()
             .map_err(|_| ("state_unavailable", "credential state is unavailable"))?
             .into_iter()
             .find(|c| c.credential_id == credential_id)
