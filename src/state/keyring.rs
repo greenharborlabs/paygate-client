@@ -71,7 +71,7 @@ impl CredentialSecretStore for OsKeyringStore {
         credential_id: &str,
     ) -> Result<Option<String>, SecretStoreError> {
         for item in lookup_accounts(namespace, credential_id) {
-            let entry = keyring::Entry::new(SERVICE, &item).map_err(classify_keyring)?;
+            let entry = open_entry(&item)?;
             match entry.get_password() {
                 Ok(secret) => return Ok(Some(secret)),
                 Err(keyring::Error::NoEntry) => {}
@@ -82,8 +82,7 @@ impl CredentialSecretStore for OsKeyringStore {
     }
 
     fn put(&self, record: &CredentialSecretRecord) -> Result<(), SecretStoreError> {
-        keyring::Entry::new(SERVICE, &account(&record.namespace, &record.credential_id))
-            .map_err(classify_keyring)?
+        open_entry(&account(&record.namespace, &record.credential_id))?
             .set_password(&record.authorization)
             .map_err(classify_keyring)
     }
@@ -91,7 +90,7 @@ impl CredentialSecretStore for OsKeyringStore {
     fn delete(&self, namespace: &str, credential_id: &str) -> Result<(), SecretStoreError> {
         // Legacy deletion is deliberately default-only, matching legacy lookup.
         for item in lookup_accounts(namespace, credential_id) {
-            let entry = keyring::Entry::new(SERVICE, &item).map_err(classify_keyring)?;
+            let entry = open_entry(&item)?;
             match entry.delete_credential() {
                 Ok(()) | Err(keyring::Error::NoEntry) => {}
                 Err(error) => return Err(classify_keyring(error)),
@@ -99,6 +98,17 @@ impl CredentialSecretStore for OsKeyringStore {
         }
         Ok(())
     }
+}
+
+/// Creating an entry reads no secrets. The first call in a process also connects
+/// to the OS keyring service, and a platform failure there means the service
+/// could not be reached, as on a headless Linux server. A locked keyring is only
+/// reported by later operations, which still fail closed.
+fn open_entry(account: &str) -> Result<keyring::Entry, SecretStoreError> {
+    keyring::Entry::new(SERVICE, account).map_err(|error| match error {
+        keyring::Error::PlatformFailure(_) => SecretStoreError::BackendUnavailable,
+        error => classify_keyring(error),
+    })
 }
 
 fn classify_keyring(error: keyring::Error) -> SecretStoreError {
