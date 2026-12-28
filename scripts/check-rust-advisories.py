@@ -4,6 +4,8 @@
 import argparse
 import hashlib
 import json
+import re
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 p = argparse.ArgumentParser()
@@ -21,24 +23,50 @@ if not isinstance(snapshot.get("advisories"), list) or not isinstance(
     snapshot.get("exemptions"), list
 ):
     raise SystemExit("invalid advisory policy")
-seen = set()
+
+locked = set(
+    re.findall(r'^name = "([^"]+)"\nversion = "([^"]+)"$', lock.decode(), re.MULTILINE)
+)
+if not locked:
+    raise SystemExit("no packages found in Cargo.lock")
+
+affecting = {}
 for advisory in snapshot["advisories"]:
-    if not isinstance(advisory, dict) or set(advisory) != {
-        "id",
-        "package",
-        "affected_versions",
-    }:
+    if (
+        not isinstance(advisory, dict)
+        or set(advisory) != {"id", "package", "affected_versions"}
+        or not isinstance(advisory["affected_versions"], list)
+        or not advisory["affected_versions"]
+    ):
         raise SystemExit("invalid advisory")
-    if advisory["id"] in seen:
+    if advisory["id"] in affecting:
         raise SystemExit("duplicate advisory")
-    seen.add(advisory["id"])
-    if f'name = "{advisory["package"]}"'.encode() in lock:
-        raise SystemExit(f"unresolved advisory: {advisory['id']}")
+    affecting[advisory["id"]] = any(
+        (advisory["package"], version) in locked
+        for version in advisory["affected_versions"]
+    )
+
+today = datetime.now(timezone.utc).date()
+exempt = set()
 for exemption in snapshot["exemptions"]:
     if (
         not isinstance(exemption, dict)
         or set(exemption) != {"id", "rationale", "expires_on"}
-        or exemption["id"] not in seen
+        or exemption["id"] not in affecting
+        or exemption["id"] in exempt
+        or not isinstance(exemption["rationale"], str)
+        or not exemption["rationale"].strip()
     ):
         raise SystemExit("invalid exemption")
+    try:
+        expires_on = date.fromisoformat(exemption["expires_on"])
+    except (TypeError, ValueError):
+        raise SystemExit("invalid exemption") from None
+    if expires_on < today:
+        raise SystemExit(f"expired exemption: {exemption['id']}")
+    exempt.add(exemption["id"])
+
+for advisory_id, affects_lock in affecting.items():
+    if affects_lock and advisory_id not in exempt:
+        raise SystemExit(f"unresolved advisory: {advisory_id}")
 print("Rust advisory policy: PASS")
