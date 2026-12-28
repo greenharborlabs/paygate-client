@@ -6,9 +6,10 @@ optional L402 challenges, enforces local spend policy, pays a BOLT11 invoice
 through Breez SDK Spark, and retries the request with a scoped payment
 credential.
 
-The production command is the Rust `paygate` binary. Python code remains in
-this repository for compatibility testing, historical behavior comparison,
-and a legacy package workflow. It is not the primary runtime.
+The `paygate` command is a Rust binary. The original Python client has been
+removed; its last version is in the Git history. The remaining Python files are
+maintenance scripts, their tests, and a frozen record of the old client's
+behavior.
 
 ## Status
 
@@ -353,20 +354,19 @@ exact recorded recovery operation.
 
 ## Development
 
-Install Rust, `protoc`, and the Python development environment used by the
-compatibility suite. Then run:
+Install Rust, `protoc`, and the Python tools used to test the maintenance
+scripts. Then run:
 
 ```bash
 cargo fmt --all -- --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 
-python3 -m pip install -e ".[dev]"
+python3 -m pip install --group dev
 python3 -m pytest
 ```
 
-Python commands here test compatibility and release tooling; they do not
-install the production Rust runtime. See [Developer setup](docs/dev-setup.md)
+The Python commands only test the maintenance scripts. See [Developer setup](docs/dev-setup.md)
 for platform prerequisites and focused checks.
 
 ## Documentation
