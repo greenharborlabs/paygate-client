@@ -374,7 +374,7 @@ async fn newly_paid_single_use_credential_stays_consumed_after_ambiguous_retry()
     let raw = paygate::payers::RawPaymentResult {
         amount_sats: invoice.amount_sats(),
         fee_sats: 1,
-        payment_hash: Some(hash),
+        payment_hash: Some(hash.clone()),
         preimage_hex: Some(preimage),
     };
     let first = execute_with::<ConfirmedPayer, _, _, _>(
@@ -402,6 +402,10 @@ async fn newly_paid_single_use_credential_stays_consumed_after_ambiguous_retry()
     .await;
     assert_eq!(first["paid"], true, "{first}");
     assert_eq!(first["error"]["code"], "network_timeout");
+    assert_eq!(first["paymentHash"], hash);
+    assert_eq!(first["feeSats"], 1);
+    assert_eq!(first["protocol"], "Payment");
+    assert_eq!(first["payerBackend"], "breez");
     assert_eq!(cache.values.lock().unwrap()[0].use_count, 1);
     assert_eq!(transport.auth.lock().unwrap().len(), 2);
 
