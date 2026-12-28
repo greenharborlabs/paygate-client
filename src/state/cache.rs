@@ -104,6 +104,10 @@ impl FileCredentialCache {
     pub fn list(&self) -> Result<Vec<CachedCredential>, CacheError> {
         self.with_lock(|| self.load())
     }
+    /// Every saved entry, without reading any secret from the keyring.
+    pub fn list_metadata(&self) -> Result<Vec<CachedCredential>, CacheError> {
+        self.with_lock(|| self.load_raw())
+    }
     pub fn get(
         &self,
         scope: &CredentialScope,
@@ -200,20 +204,20 @@ impl FileCredentialCache {
     pub fn put(&self, mut credential: CachedCredential) -> Result<(), CacheError> {
         credential.scope.namespace = self.namespace.clone();
         self.with_lock(|| {
-            let mut all = self.load()?;
+            let mut all = self.load_raw()?;
             all.retain(|v| v.credential_id != credential.credential_id);
             all.push(credential);
-            self.save(&all)
+            self.save(all)
         })
     }
     pub fn delete(&self, id: &str) -> Result<(), CacheError> {
         self.with_lock(|| {
-            let mut all = self.load()?;
+            let mut all = self.load_raw()?;
             all.retain(|v| v.credential_id != id);
             self.secret_store()
                 .delete(&self.namespace, id)
                 .map_err(|_| CacheError::Io)?;
-            self.save(&all)
+            self.save(all)
         })
     }
     /// Delete matching schema-v1 entries from both metadata and secret storage.
@@ -275,10 +279,10 @@ impl FileCredentialCache {
     }
     fn update(&self, id: &str, f: impl FnOnce(&mut CachedCredential)) -> Result<(), CacheError> {
         self.with_lock(|| {
-            let mut all = self.load()?;
+            let mut all = self.load_raw()?;
             if let Some(c) = all.iter_mut().find(|v| v.credential_id == id) {
                 f(c);
-                self.save(&all)?;
+                self.save(all)?;
             }
             Ok(())
         })
@@ -323,14 +327,24 @@ impl FileCredentialCache {
         }
         Ok(file.credentials)
     }
-    fn save(&self, values: &[CachedCredential]) -> Result<(), CacheError> {
+    /// Write the metadata, moving any inline authorization into the secret
+    /// store. Entries already in the store are kept as they are, even when
+    /// their secret can't be read right now.
+    fn save(&self, mut values: Vec<CachedCredential>) -> Result<(), CacheError> {
+        values.retain(|credential| {
+            !credential.authorization.is_empty()
+                || credential.secret_storage.as_deref() == Some("keyring")
+        });
         let store = self.secret_store();
-        for credential in values {
+        for credential in values
+            .iter()
+            .filter(|value| !value.authorization.is_empty())
+        {
             store
                 .put(&secret_record(credential))
                 .map_err(|_| CacheError::Io)?;
         }
-        self.save_metadata(values, true)
+        self.save_metadata(&values, true)
     }
     fn save_metadata(
         &self,
