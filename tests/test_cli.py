@@ -303,8 +303,8 @@ def test_backend_doctor_missing_breez_sdk_exits_nonzero_without_secrets(
 
     def missing_sdk(self: BreezPayer) -> object:
         raise BreezDependencyError(
-            "Reinstall the same paygate-client distribution with the Breez extra "
-            "enabled (add [breez] to the original install requirement)."
+            "The Breez SDK is not installed, and the Python client no longer "
+            "offers it. Use the Rust paygate client for Breez payments."
         )
 
     monkeypatch.setattr(BreezPayer, "_load_sdk", missing_sdk)
@@ -320,7 +320,7 @@ def test_backend_doctor_missing_breez_sdk_exits_nonzero_without_secrets(
     assert result.exit_code == 1
     envelope = json.loads(result.output)
     assert envelope["error"]["code"] == "PAYER_BACKEND_DEPENDENCY_MISSING"
-    assert "same paygate-client distribution" in envelope["error"]["message"]
+    assert "Use the Rust paygate client" in envelope["error"]["message"]
     assert "sentinel-api-secret" not in result.output
     assert "sentinel wallet mnemonic" not in result.output
 

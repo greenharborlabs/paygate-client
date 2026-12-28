@@ -71,7 +71,7 @@ class BreezPayer(AbstractPayer):
     ) -> None:
         # Prove the optional runtime is available before resolving wallet
         # credentials. This keeps readiness checks safe on machines that have
-        # not installed the Breez extra.
+        # not installed the Breez SDK.
         self._sdk_module = sdk_module
         self._load_sdk()
         try:
@@ -169,8 +169,8 @@ class BreezPayer(AbstractPayer):
             import breez_sdk_spark as breez
         except ImportError as exc:
             raise BreezDependencyError(
-                "Reinstall the same paygate-client distribution with the Breez extra "
-                "enabled (add [breez] to the original install requirement)."
+                "The Breez SDK is not installed, and the Python client no longer "
+                "offers it. Use the Rust paygate client for Breez payments."
             ) from exc
         self._sdk_module = breez
         return breez
