@@ -63,14 +63,62 @@ jobs:
       - name: Run type check
         run: poe typecheck
 
+  rust:
+    name: Rust tests and quality gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PAYGATE_QUALIFICATION_PYTHON: python3
+      PROTOC: ${{ github.workspace }}/scripts/protoc-ci-wrapper.sh
+      PROTOC_INCLUDE: /usr/include
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Rust 1.88.0
+        run: >-
+          rustup toolchain install 1.88.0 --profile minimal
+          --component rustfmt --component clippy
+
+      - name: Install protobuf compiler
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends protobuf-compiler libprotobuf-dev
+          protoc --version
+          test -f "$PROTOC_INCLUDE/google/protobuf/timestamp.proto"
+
+      - name: Prime locked Rust dependency cache
+        run: cargo +1.88.0 fetch --locked
+
+      - name: Run format check
+        run: cargo +1.88.0 fmt --check
+
+      - name: Run lint
+        run: cargo +1.88.0 clippy --locked --all-targets --all-features -- -D warnings
+
+      # Tests marked `ignored` need a live Breez service or a native keyring, so
+      # they stay in the manually started qualification workflows.
+      - name: Run all Rust tests
+        run: cargo +1.88.0 test --locked --no-fail-fast --features breez-qualification
+
   required-check:
     name: Tests and quality gates
-    needs: [quality]
-    if: ${{ always() && needs.quality.result == 'success' }}
+    needs: [quality, rust]
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
 
     steps:
+      # This job must fail, not be skipped, when a needed job fails: GitHub
+      # treats a skipped required check as passing.
       - name: Confirm all CI jobs passed
-        run: "true"
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          RUST_RESULT: ${{ needs.rust.result }}
+        run: test "$QUALITY_RESULT" = success && test "$RUST_RESULT" = success
