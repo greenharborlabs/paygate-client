@@ -84,11 +84,11 @@ jobs:
           rustup toolchain install 1.88.0 --profile minimal
           --component rustfmt --component clippy
 
-      - name: Install protobuf compiler
+      - name: Install protobuf compiler and keyring service
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends protobuf-compiler libprotobuf-dev
+          sudo apt-get install --yes --no-install-recommends protobuf-compiler libprotobuf-dev dbus-x11 gnome-keyring
           protoc --version
           test -f "$PROTOC_INCLUDE/google/protobuf/timestamp.proto"
 
@@ -103,8 +103,13 @@ jobs:
 
       # Tests marked `ignored` need a live Breez service or a native keyring, so
       # they stay in the manually started qualification workflows.
+      # The credential cache tests need a real, unlocked keyring service.
       - name: Run all Rust tests
-        run: cargo +1.88.0 test --locked --no-fail-fast --features breez-qualification
+        run: |
+          dbus-run-session -- bash -euo pipefail -c '
+            eval "$(printf "%s\n" "paygate-ephemeral-ci" | gnome-keyring-daemon --unlock --components=secrets)"
+            cargo +1.88.0 test --locked --no-fail-fast --features breez-qualification
+          '
 
   required-check:
     name: Tests and quality gates
