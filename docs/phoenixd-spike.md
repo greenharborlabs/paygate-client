@@ -13,7 +13,7 @@ As a result:
   phoenixd`;
 - `paygate backend doctor` returns an unsupported fee-limit classification;
 - `paygate backend pay-invoice` does not submit an invoice; and
-- the legacy Python Phoenixd adapter and earlier capability-spike plans do not
+- the removed Python Phoenixd adapter and earlier capability-spike plans do not
   imply Rust production support.
 
 ## What would be required

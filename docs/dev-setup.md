@@ -1,8 +1,7 @@
 # Developer Setup
 
-The production client is Rust. The repository also retains the Python client
-and frozen oracle for compatibility testing. A complete contributor environment
-needs Rust 1.88.0, `protoc`, and Python with the development dependencies.
+The client is Rust. A complete contributor environment needs Rust 1.88.0,
+`protoc`, and Python 3.10 or newer to test the maintenance scripts.
 
 ## System prerequisites
 
@@ -91,29 +90,20 @@ The ordinary Rust build and non-keyring tests do not require a running desktop
 keyring. See [platform-qualification.md](platform-qualification.md) for the
 controlled native qualification environment and supported target matrix.
 
-## Python compatibility-suite setup
+## Python script tests
 
-The retained Python package supports modern editable installs
-(`python3 -m pip install -e .`).
-Older `pip` versions (for example `pip 21.2.4`) do not support PEP 660 editable
-install behavior, so developers should upgrade first:
+The scripts in `scripts/` and `infra/` have Python tests. Installing their
+tools needs pip 25.1 or newer, so use a virtual environment:
 
 ```bash
+python3 -m venv .venv
+. .venv/bin/activate
 python3 -m pip install --upgrade pip
-python3 -m pip install -e ".[dev]"
+python3 -m pip install --group dev
+python3 -m pytest
+ruff check .
+ruff format --check .
 ```
-
-If you already have an editable checkout installed and dependencies changed,
-reinstall it:
-
-```bash
-python3 -m pip install -e ".[dev]"
-```
-
-An editable Python install creates its own legacy `paygate` console entry point.
-Do not use that executable to validate the Rust CLI. Use `cargo run --locked
---bin paygate -- ...` or an explicitly installed Rust binary so the runtime
-under test is unambiguous.
 
 ## Profile-aware local CLI checks
 
@@ -140,17 +130,7 @@ cargo run --locked --bin paygate -- request GET "https://api.example.com/protect
   --ledger-path /tmp/paygate-worker-a/daily-spend-ledger.json
 ```
 
-## Python verification commands
-
-```bash
-poe check
-```
-
-Run auto-formatting and safe Ruff fixes before committing:
-
-```bash
-poe fix
-```
+## CLI help checks
 
 Useful local CLI checks:
 

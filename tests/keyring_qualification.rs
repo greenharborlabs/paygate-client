@@ -20,42 +20,6 @@ fn identifiers_preserve_namespaced_and_legacy_default_lookup() {
     assert_eq!(lookup_accounts("team-a", "primary"), ["team-a:primary"]);
 }
 
-fn python_file(action: &str, path: &Path, id: &str, secret: &str) {
-    let script = r#"
-import sys, types
-class Unavailable:
-    def get_password(self,*a): raise RuntimeError('unavailable')
-    def set_password(self,*a): raise RuntimeError('unavailable')
-    def delete_password(self,*a): raise RuntimeError('unavailable')
-sys.modules['keyring'] = Unavailable()
-from paygate_client.session_cache import CachedCredential, CredentialScope, FileCredentialCache
-action,path,cid,secret=sys.argv[1:]
-cache=FileCredentialCache(path, namespace='qualification')
-scope=CredentialScope('request', 'example.test', 'svc', 'L402', 'test', 'policy', 'qualification')
-if action == 'put': cache.put(CachedCredential(cid, scope, secret, 1))
-elif action == 'assert':
-    found=[x for x in cache.list() if x.credential_id == cid]
-    assert len(found) == 1 and found[0].authorization == secret
-elif action == 'delete': cache.delete(cid)
-elif action == 'absent': assert all(x.credential_id != cid for x in cache.list())
-"#;
-    let python = std::env::var("PAYGATE_QUALIFICATION_PYTHON")
-        .expect("PAYGATE_QUALIFICATION_PYTHON must select the controlled Python interpreter");
-    let status = Command::new(python)
-        .arg("-c")
-        .arg(script)
-        .arg(action)
-        .arg(path)
-        .arg(id)
-        .arg(secret)
-        .status()
-        .expect("run real Python FileCredentialCache");
-    assert!(
-        status.success(),
-        "Python file-cache action failed: {action}"
-    );
-}
-
 #[cfg(unix)]
 fn assert_0600(path: &Path) {
     assert_eq!(
@@ -103,54 +67,37 @@ impl<S: CredentialSecretStore> Drop for NativeKeyringCleanup<S> {
 
 #[test]
 #[cfg(unix)]
-fn schema_v1_fallback_interoperates_in_both_language_directions() {
+fn fallback_file_written_by_the_python_client_stays_usable() {
     let root = std::env::temp_dir().join(format!(
         "paygate-keyring-qualification-{}",
         std::process::id()
     ));
     fs::create_dir(&root).expect("exclusive qualification root");
-
-    let rust_path = root.join("rust-created.json");
-    let rust_store = Mode0600FallbackStore::new(&rust_path);
-    rust_store
-        .put(&record("rust-creates", "rust-secret"))
-        .unwrap();
-    assert_0600(&rust_path);
-    python_file("assert", &rust_path, "rust-creates", "rust-secret");
-    python_file("delete", &rust_path, "rust-creates", "unused");
-    assert_eq!(
-        rust_store.get("qualification", "rust-creates").unwrap(),
-        None
-    );
-
-    rust_store
-        .put(&record("rust-deletes", "delete-secret"))
-        .unwrap();
-    rust_store.put(&record("unrelated", "keep-me")).unwrap();
-    rust_store.delete("qualification", "rust-deletes").unwrap();
-    assert_0600(&rust_path);
-    python_file("absent", &rust_path, "rust-deletes", "unused");
-    python_file("assert", &rust_path, "unrelated", "keep-me");
-    assert!(
-        rust_store
-            .get("other-namespace", "unrelated")
-            .unwrap()
-            .is_none()
-    );
-
-    let path = root.join("python-created.json");
+    let path = root.join("credentials.json");
+    // Captured from the Python client before it was removed.
+    fs::write(&path, include_str!("fixtures/python-v1-credentials.json")).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
     let store = Mode0600FallbackStore::new(&path);
+    let get = |namespace: &str, id: &str| store.get(namespace, id).unwrap();
 
-    let python_id = "python-writes";
-    python_file("put", &path, python_id, "python-secret");
-    assert_0600(&path);
     assert_eq!(
-        store.get("qualification", python_id).unwrap().as_deref(),
+        get("qualification", "python-creates").as_deref(),
         Some("python-secret")
     );
-    store.delete("qualification", python_id).unwrap();
+    assert_eq!(get("other-namespace", "python-creates"), None);
+
+    store.put(&record("rust-creates", "rust-secret")).unwrap();
+    store.delete("qualification", "python-creates").unwrap();
     assert_0600(&path);
-    python_file("absent", &path, python_id, "unused");
+    assert_eq!(get("qualification", "python-creates"), None);
+    assert_eq!(
+        get("qualification", "unrelated").as_deref(),
+        Some("keep-me")
+    );
+    assert_eq!(
+        get("qualification", "rust-creates").as_deref(),
+        Some("rust-secret")
+    );
 
     fs::remove_dir_all(root).expect("remove qualification data");
 }

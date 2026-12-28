@@ -20,9 +20,9 @@ backend that cannot prove both properties fails closed.
 | LNbits | No Rust payer adapter | No | No | No | Receiver/merchant use only unless a future payer adapter proves the required capabilities |
 | Blink | No Rust payer adapter | No | No | No | Unsupported |
 
-The retained Python client has additional historical adapters. Their presence,
-PyPI packaging, or earlier documentation does not expand the production Rust
-support matrix.
+The removed Python client had its own LND REST and Phoenixd adapters. They were
+not ported, so earlier documentation that mentions them does not apply to the
+Rust client.
 
 ## Breez SDK Spark
 
@@ -47,8 +47,8 @@ ambiguous submission, and invoice-bound proof verification. The production CLI
 does not supply an LND HTTP transport, so selecting `lnd-rest` cannot submit a
 payment and diagnostic payment commands return an unsupported classification.
 
-Do not infer production support from `scripts/setup-voltage-paygate.sh` or the
-legacy Python package. Those are retained migration/compatibility assets.
+Do not infer production support from `scripts/setup-voltage-paygate.sh`. It is
+a retained migration asset.
 
 ## Test-mode status
 
