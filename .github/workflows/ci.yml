@@ -35,6 +35,11 @@ jobs:
           cache: pip
 
       - name: Install package and dev tools
+        env:
+          # pip runs `rustc --version` and kills it after 0.5s. With the pinned
+          # toolchain missing, rustup would start installing it and be cut off,
+          # leaving a partial toolchain that breaks the Rust install step below.
+          RUSTUP_AUTO_INSTALL: "0"
         run: python -m pip install --upgrade pip && python -m pip install ".[dev]"
 
       - name: Install Rust 1.88.0
