@@ -51,9 +51,6 @@ Documentation = "https://github.com/greenharborlabs/paygate-client/tree/main/doc
 paygate = "paygate_client.cli:app"
 
 [project.optional-dependencies]
-breez = [
-    "breez-sdk-spark>=0.17.1,<0.18",
-]
 dev = [
     "build>=1,<2",
     "mypy>=1.10,<2",
